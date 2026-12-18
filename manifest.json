@@ -1,0 +1,8 @@
+{
+  "name": "You're Isekai: Gluttony RPG",
+  "short_name": "You're Isekai",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#00e5ff"
+}
