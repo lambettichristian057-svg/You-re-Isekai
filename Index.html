@@ -97,6 +97,7 @@
     </div>
   </div>
   <button class="btn-cyan" style="width:100%; margin-top:18px; padding:12px; font-size:1rem;" onclick="startGame()">AVVIA REINCARNAZIONE</button>
+  <button id="btn-continue" class="btn-gold" style="width:100%; margin-top:10px; padding:12px; display:none;" onclick="loadSave()">CONTINUA PARTITA SALVATA</button>
 </div>
 
 <div id="game-ui" style="display:none; flex-direction:column; flex:1;">
@@ -156,6 +157,36 @@
 
 <script>
 let G = {};
+  const SAVE_KEY = 'isekai_gluttony_save_v3';
+
+function saveGame() {
+  if (!G || !G.name) return;
+  const data = {
+    G,
+    storyHTML: document.getElementById('story-log').innerHTML,
+    notifHTML: document.getElementById('notif-list').innerHTML
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+}
+
+function loadSave() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return;
+  const data = JSON.parse(raw);
+  G = data.G;
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-ui').style.display = 'flex';
+  document.getElementById('story-log').innerHTML = data.storyHTML || '';
+  document.getElementById('notif-list').innerHTML = data.notifHTML || '';
+  refreshDynamicChoices();
+  updateHUD(saveGame());
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (localStorage.getItem(SAVE_KEY)) {
+    document.getElementById('btn-continue').style.display = 'block';
+  }
+});
 
 function toggleHybrid() {
   document.getElementById('hybrid-box').style.display = document.getElementById('in-race').value === 'Ibrido' ? 'block' : 'none';
@@ -225,7 +256,7 @@ function startGame() {
   updateHUD();
 }
 
-function resetGame() {
+function resetGame(localStorage.removeItem(SAVE_KEY)) {
   if (!confirm('Vuoi eseguire un Reset Puro e tornare alla creazione personaggio?')) return;
   document.getElementById('game-ui').style.display = 'none';
   document.getElementById('setup-screen').style.display = 'block';
