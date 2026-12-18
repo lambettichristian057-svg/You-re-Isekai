@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISEKAI SYSTEM: GLUTTONY v3.0 — Dynamic Telltale Sandbox</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #0f172a; --panel2: #1e293b; --border: #334155;
+    --cyan: #38bdf8; --gold: #fbbf24; --green: #34d399; --red: #f87171;
+    --purple: #c084fc; --text: #f1f5f9; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  button { cursor: pointer; border: 1px solid var(--border); background: var(--panel2); color: var(--text); padding: 7px 12px; border-radius: 6px; font-weight: 600; transition: 0.15s; }
+  button:hover:not(:disabled) { border-color: var(--cyan); background: #1e3a5f; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-cyan { background: #0284c7; border-color: var(--cyan); color: #fff; }
+  .btn-gold { background: #b45309; border-color: var(--gold); color: #fff; }
+  .btn-red { background: #991b1b; border-color: var(--red); color: #fff; }
+  .btn-green { background: #065f46; border-color: var(--green); color: #fff; }
+  input, select { background: #090d16; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 6px; width: 100%; }
+  #setup-screen { max-width: 680px; margin: 30px auto; background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; padding: 24px; box-shadow: 0 0 25px rgba(56,189,248,0.15); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  label { display: block; font-size: 0.85rem; color: var(--cyan); margin-bottom: 4px; font-weight: 600; }
+  #hud { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+  .hud-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.84rem; align-items: center; }
+  .badge { padding: 3px 8px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--border); font-weight: 700; }
+  .hud-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  #game-layout { display: grid; grid-template-columns: 1fr 310px; gap: 14px; max-width: 1250px; width: 100%; margin: 14px auto; padding: 0 14px; flex: 1; }
+  @media(max-width: 860px) { #game-layout { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; }
+  #story-log { flex: 1; max-height: 450px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .msg { padding: 11px 13px; border-radius: 8px; line-height: 1.55; font-size: 0.94rem; border-left: 3px solid var(--border); background: rgba(30,41,59,0.55); }
+  .msg.sys { border-color: var(--cyan); background: rgba(2,132,199,0.12); font-family: monospace; }
+  .msg.combat { border-color: var(--red); background: rgba(153,27,27,0.16); }
+  .msg.player { border-color: var(--gold); background: rgba(180,83,9,0.16); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  @media(max-width: 600px) { .choices { grid-template-columns: 1fr; } }
+  .choice-btn { text-align: left; font-size: 0.88rem; padding: 10px; }
+  .input-box { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .format-bar { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .input-row { display: flex; gap: 6px; }
+  .notif-list { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; margin-top: 8px; }
+  .notif { background: #090d16; border-left: 3px solid var(--green); padding: 6px 8px; border-radius: 4px; }
+  .loot-item { display: flex; justify-content: space-between; align-items: center; background: #090d16; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--gold); margin-top: 6px; font-size: 0.83rem; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; }
+  .modal-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab.active { background: var(--cyan); color: #000; border-color: var(--cyan); }
+  .item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: var(--panel2); border-radius: 6px; margin-bottom: 6px; font-size: 0.86rem; gap: 8px; }
+  .tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+  .tag-comune { background: #334155; color: #e2e8f0; }
+  .tag-mistico { background: #6b21a8; color: #f3e8ff; border: 1px solid var(--purple); }
+  .rank { color: var(--gold); font-weight: 800; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <h2 style="color:var(--cyan); margin-bottom:6px;">[SISTEMA DI REINCARNAZIONE — SCANSIONE GIOCATORE]</h2>
+  <p style="color:var(--muted); font-size:0.9rem;">Inserisci i tuoi dati reali per generare le statistiche iniziali. Nome, Età e Altezza sono obbligatori.</p>
+  <div class="grid-2">
+    <div><label>Nome * (Default: Kuro)</label><input id="in-name" value="Kuro"></div>
+    <div><label>Età * (Anni)</label><input id="in-age" type="number" min="10" max="99" value="20"></div>
+    <div><label>Altezza * (cm)</label><input id="in-height" type="number" min="120" max="230" value="175"></div>
+    <div><label>Peso (kg - Opzionale)</label><input id="in-weight" type="number" min="35" max="180" placeholder="70"></div>
+    <div>
+      <label>Corporatura</label>
+      <select id="in-build">
+        <option value="normale">Normale (Bilanciata)</option>
+        <option value="esile">Esile (+Destrezza/Riflessi, -Forza)</option>
+        <option value="atletica">Atletica (+Velocità/Destrezza/Forza)</option>
+        <option value="robusta">Robusta (+Forza/Costituzione, -Velocità)</option>
+      </select>
+    </div>
+    <div>
+      <label>Razza alla Rinascita</label>
+      <select id="in-race" onchange="toggleHybrid()">
+        <option value="Umano">Umano (Bilanciato — Vita Precedente)</option>
+        <option value="High-Human">High-Human (+Potere Magico, -50% Forza)</option>
+        <option value="Ibrido">Ibrido 50/50 (Umano + Razza a scelta)</option>
+      </select>
+    </div>
+    <div id="hybrid-box" style="display:none; grid-column: span 2;">
+      <label>Seconda Razza Ibrida (50% Umano + 50% Scelta)</label>
+      <select id="in-hybrid">
+        <option value="Elfo">Elfo (+Magia, +Destrezza, +Riflessi)</option>
+        <option value="Beastkin">Beastkin (+Forza, +Velocità, +Riflessi)</option>
+        <option value="Vampiro">Vampiro (+Forza, +Magia, +Velocità)</option>
+        <option value="Demone">Demone (+Forza, +Potere Magico, +Costituzione)</option>
+        <option value="Angelo">Angelo (+Potere Magico, +Saggezza, +Carisma)</option>
+        <option value="Drago">Drago (+Forza, +Costituzione, +Armatura Naturale)</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn-cyan" style="width:100%; margin-top:18px; padding:12px; font-size:1rem;" onclick="startGame()">AVVIA REINCARNAZIONE</button>
+</div>
+
+<div id="game-ui" style="display:none; flex-direction:column; flex:1;">
+  <div id="hud">
+    <div class="hud-stats">
+      <span class="badge" style="color:var(--cyan);" id="hud-name">Kuro</span>
+      <span class="badge" style="color:var(--red);" id="hud-hp">HP: 25/25</span>
+      <span class="badge" style="color:var(--gold);" id="hud-hand">In Mano: Mani Nude</span>
+      <span class="badge" style="color:var(--green);" id="hud-loc">Foresta (Radura)</span>
+    </div>
+    <div class="hud-btns">
+      <button onclick="openModal('stat')">Stat Window</button>
+      <button onclick="openModal('cmd')">/cmd</button>
+      <button id="btn-inv" disabled onclick="openModal('inv')">Inventario 🔒</button>
+      <button id="btn-map" disabled onclick="openModal('map')">Mappa 🔒</button>
+      <button id="btn-shop" disabled onclick="openModal('shop')">Negozio 🔒</button>
+      <button id="btn-guild" disabled onclick="openModal('guild')">Gilda 🔒</button>
+      <button onclick="openModal('ai')">AI / Info</button>
+      <button class="btn-red" onclick="resetGame()">Reset Puro</button>
+    </div>
+  </div>
+
+  <div id="game-layout">
+    <div class="card">
+      <div id="story-log"></div>
+      <div id="loot-zone"></div>
+      <div class="choices" id="choices-box"></div>
+      <div class="input-box">
+        <div class="format-bar">
+          <button type="button" onclick="wrapText('*')">* Azione *</button>
+          <button type="button" onclick="wrapText('&quot;')">" Comunicazione "</button>
+          <button type="button" onclick="quickCmd('/cmd')">/cmd</button>
+          <button type="button" onclick="quickCmd('Stat Window')">Stat Window</button>
+        </div>
+        <div class="input-row">
+          <input id="free-input" placeholder='Scrivi *azione* o "dialogo" oppure /cmd / Stat Window...' onkeydown="if(event.key==='Enter') sendFreeInput()">
+          <button class="btn-cyan" onclick="sendFreeInput()">Invia</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="color:var(--cyan); font-size:0.95rem;">[NOTIFICHE DI SISTEMA]</h3>
+      <div class="notif-list" id="notif-list"></div>
+      <div id="enemy-panel" style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px; display:none;">
+        <h4 style="color:var(--red); font-size:0.9rem;" id="enemy-title">Bersaglio</h4>
+        <p style="font-size:0.82rem; color:var(--muted); margin:4px 0;" id="enemy-info"></p>
+        <button class="btn-green" style="width:100%; margin-top:6px;" id="btn-gluttony" onclick="useGluttony()">Usa Gluttony (Entro 12h)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+let G = {};
+
+function toggleHybrid() {
+  document.getElementById('hybrid-box').style.display = document.getElementById('in-race').value === 'Ibrido' ? 'block' : 'none';
+}
+
+function startGame() {
+  const name = document.getElementById('in-name').value.trim() || 'Kuro';
+  const age = parseInt(document.getElementById('in-age').value);
+  const height = parseInt(document.getElementById('in-height').value);
+  if (!age || !height) return alert('Inserisci Età e Altezza obbligatorie!');
+  const weight = parseInt(document.getElementById('in-weight').value) || Math.round(height - 105);
+  const build = document.getElementById('in-build').value;
+  const race = document.getElementById('in-race').value;
+  const hybrid = document.getElementById('in-hybrid').value;
+
+  let stats = {
+    forza: 10 + Math.round((height - 170)/10) + Math.round((weight - 70)/15),
+    destrezza: 11 + (build === 'esile' || build === 'atletica' ? 2 : 0),
+    costituzione: 9 + (build === 'robusta' || build === 'atletica' ? 2 : 0),
+    intelligenza: 10 + (age >= 22 ? 1 : 0),
+    saggezza: 8 + Math.floor(age / 12),
+    carisma: 8,
+    velocita: 9 + (build === 'atletica' || build === 'esile' ? 2 : build === 'robusta' ? -1 : 0),
+    riflessi: 12 + (age <= 26 ? 1 : 0),
+    magia: 0,
+    armatura: 0
+  };
+  if (build === 'robusta') stats.forza += 2;
+  if (build === 'esile') stats.forza = Math.max(5, stats.forza - 2);
+
+  let raceLabel = race;
+  if (race === 'High-Human') {
+    stats.magia = 14;
+    stats.forza = Math.max(3, Math.floor(stats.forza * 0.5));
+  } else if (race === 'Ibrido') {
+    raceLabel = `Ibrido (Umano / ${hybrid})`;
+    if (hybrid === 'Elfo') { stats.magia += 8; stats.destrezza += 2; stats.riflessi += 2; }
+    if (hybrid === 'Beastkin') { stats.forza += 3; stats.velocita += 3; stats.riflessi += 2; }
+    if (hybrid === 'Vampiro') { stats.forza += 2; stats.magia += 6; stats.velocita += 2; }
+    if (hybrid === 'Demone') { stats.forza += 3; stats.magia += 7; stats.costituzione += 2; }
+    if (hybrid === 'Angelo') { stats.magia += 8; stats.saggezza += 3; stats.carisma += 3; }
+    if (hybrid === 'Drago') { stats.forza += 4; stats.costituzione += 3; stats.armatura += 3; }
+  }
+
+  const maxHp = 15 + stats.costituzione;
+  G = {
+    name, age, height, weight, build, race: raceLabel,
+    hp: maxHp, maxHp, stats,
+    copper: 0,
+    hasBag: false, hasMap: false, isGuildMember: false, guildRank: 'Non Iscritto',
+    location: 'Foresta Sconosciuta (Radura)', scene: 'canon_clearing',
+    inVillage: false, hand: null, inv: [], lootPile: [],
+    skills: [{ name: 'Gluttony', rank: 'S', rarity: 'Mistico', desc: 'Sottrae statistiche a nemici deceduti da <12h (60% Skill, 20% Spell).' }],
+    spells: [], corpse: null, enemy: null, activeQuest: null, apiKey: ''
+  };
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-ui').style.display = 'flex';
+  document.getElementById('story-log').innerHTML = '';
+  document.getElementById('notif-list').innerHTML = '';
+
+  addLog(`Sappiamo tutti come vanno queste cose, no? ${name} aveva condotto una vita piuttosto solitaria; una giornata come tante, finché un camion non lo ha travolto sotto la pioggia, risvegliandosi in un mondo nuovo colmo di magia e avventure.`, 'normal');
+  addLog(`[SISTEMA]: Congratulazioni, sei rinato. Mantieni il segreto e fa' come ti pare. Usa /cmd per le monete e "Stat Window" per le tue statistiche.`, 'sys');
+  notify(`Rinascita completata come ${raceLabel}. Abilità innata: [Gluttony - Rank S (Mistico)].`);
+  triggerCanonEvent();
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function resetGame() {
+  if (!confirm('Vuoi eseguire un Reset Puro e tornare alla creazione personaggio?')) return;
+  document.getElementById('game-ui').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+}
+
+function addLog(text, type='normal') {
+  const log = document.getElementById('story-log');
+  const d = document.createElement('div');
+  d.className = 'msg ' + type;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function notify(text) {
+  const list = document.getElementById('notif-list');
+  const d = document.createElement('div');
+  d.className = 'notif';
+  d.textContent = '• ' + text;
+  list.prepend(d);
+}
+
+function updateHUD() {
+  document.getElementById('hud-name').textContent = `${G.name} (${G.race})`;
+  document.getElementById('hud-hp').textContent = `HP: ${G.hp}/${G.maxHp}`;
+  document.getElementById('hud-hand').textContent = `In Mano: ${G.hand ? G.hand.name : 'Mani Nude'}`;
+  document.getElementById('hud-loc').textContent = G.location;
+
+  const bInv = document.getElementById('btn-inv');
+  bInv.disabled = !G.hasBag; bInv.textContent = G.hasBag ? `Inventario (${G.inv.length})` : 'Inventario 🔒';
+
+  const bMap = document.getElementById('btn-map');
+  bMap.disabled = !G.hasMap; bMap.textContent = G.hasMap ? 'Mappa' : 'Mappa 🔒';
+
+  const bShop = document.getElementById('btn-shop');
+  bShop.disabled = !G.inVillage; bShop.textContent = G.inVillage ? 'Negozio' : 'Negozio 🔒';
+
+  const bGuild = document.getElementById('btn-guild');
+  bGuild.disabled = !G.inVillage; bGuild.textContent = G.inVillage ? `Gilda (${G.guildRank})` : 'Gilda 🔒';
+
+  renderLootPile();
+  renderEnemyPanel();
+}
+
+function triggerCanonEvent() {
+  addLog(`Riprendi i sensi disteso sull'erba umida della radura, vestito solo di abiti da popolano. L'odore ferroso del sangue ti guida verso due sagome immobili: un giovane avventuriero in cuoio leggero e un enorme Lupo Zanna-Nera si sono appena uccisi a vicenda. Entrambi sono morti da meno di cinque minuti.`, 'normal');
+  G.corpse = {
+    name: 'Lupo Zanna-Nera & Avventuriero Caduto',
+    deadMinutes: 5, used: false,
+    statsGain: { forza: 2, destrezza: 2, velocita: 2, riflessi: 1 },
+    skillPool: [
+      { name: 'Shadow Step', rank: 'D', rarity: 'Comune', desc: 'Scatto silenzioso che sfrutta la velocità di riflesso.' },
+      { name: 'Dagger Mastery', rank: 'E', rarity: 'Comune', desc: 'Aumenta la precisione con i pugnali.' }
+    ],
+    spellPool: [{ name: 'Mana Spark', rank: 'E', rarity: 'Comune', desc: 'Scintilla magica ravvicinata.' }]
+  };
+  G.lootPile = [
+    { id: 'bag', name: 'Zaino da Avventuriero', cat: 'Chiave', desc: 'Sblocca l’Inventario.' },
+    { id: 'map', name: 'Mappa della Regione di Oakhaven', cat: 'Chiave', desc: 'Sblocca la Mappa del mondo.' },
+    { id: 'dagger', name: 'Pugnale d’Acciaio', cat: 'Armi', dmg: 5, desc: 'Arma leggera e silenziosa.' },
+    { id: 'pot1', name: 'Pozione Cura Minore', cat: 'Consumabili', heal: 15, desc: 'Ripristina 15 HP.' },
+    { id: 'bread', name: 'Razione da Viaggio', cat: 'Consumabili', heal: 6, desc: 'Cibo secco (+6 HP).' }
+  ];
+  G.copper += 145;
+  notify('Trovate 145 monete di rame (1 Argento, 45 Rame) accanto al corpo!');
+}
+
+/* SISTEMA SCELTE DINAMICHE: si adatta sempre allo stato reale del giocatore */
+function refreshDynamicChoices(customChoices=null) {
+  if (customChoices) { setChoices(customChoices); return; }
+  let opts = [];
+
+  if (G.enemy && G.enemy.hp > 0) {
+    opts = [
+      { text: `*Attacco ${G.enemy.name} con ${G.hand ? G.hand.name : 'le mani nude'}*`, fn: () => combatTurn('attack') },
+      { text: '*Tento un affondo mirato ai punti vitali*', fn: () => combatTurn('stab') },
+      { text: '*Resto in guardia pronto a schivare e contrattaccare*', fn: () => combatTurn('dodge') },
+      { text: '*Mi sgancio dal combattimento e fuggo al villaggio*', fn: () => travelToVillage() }
+    ];
+    setChoices(opts); return;
+  }
+
+  if (G.corpse && !G.corpse.used && G.corpse.deadMinutes <= 720) {
+    opts.push({ text: `[Gluttony] Assorbi l'essenza di ${G.corpse.name}`, fn: () => useGluttony() });
+  }
+
+  const hasKeyLoot = G.lootPile.some(i => i.id === 'bag' || i.id === 'map');
+  if (hasKeyLoot) {
+    opts.push({ text: '*Raccogli Zaino e Mappa dell’avventuriero*', fn: () => takeAllKeyLoot() });
+  } else if (G.lootPile.length > 0 && G.hasBag) {
+    opts.push({ text: '*Raccogli gli oggetti rimasti a terra*', fn: () => takeRemainingLoot() });
+  }
+
+  if (G.scene === 'canon_clearing') {
+    if (G.hasMap) {
+      opts.push({ text: '*Segui la mappa verso il Villaggio di Oakhaven*', fn: () => travelToVillage() });
+    }
+    opts.push({ text: '*Esplora più a fondo la foresta in cerca di prede*', fn: () => spawnEncounter() });
+    if (opts.length < 4) opts.push({ text: '"C’è qualcuno nei paraggi? Fatti vedere!"', fn: () => processNarrative('"C’è qualcuno nei paraggi? Fatti vedere!"') });
+    if (opts.length < 4) opts.push({ text: '*Controlla le ferite e riprendi fiato nella radura*', fn: () => processNarrative('*Controllo le mie condizioni nella radura*') });
+  } else if (G.inVillage) {
+    opts = [
+      { text: G.isGuildMember ? 'Bacheca Missioni Gilda (Grado E→S)' : 'Iscriviti alla Gilda degli Avventurieri', fn: () => openModal('guild') },
+      { text: 'Entra nei Negozi (Fabbro / Alchimia / Emporio)', fn: () => openModal('shop') },
+      { text: '*Esci dalle mura verso il Sentiero Selvaggio*', fn: () => spawnEncounter() },
+      { text: '"Chiedo informazioni agli abitanti sui pericoli locali"', fn: () => processNarrative('"Chiedo informazioni agli abitanti sui pericoli locali"') }
+    ];
+  } else {
+    if (opts.length < 4) opts.push({ text: '*Prosegui la caccia lungo il Sentiero Selvaggio*', fn: () => spawnEncounter() });
+    if (opts.length < 4) opts.push({ text: '*Rientra al sicuro al Villaggio di Oakhaven*', fn: () => travelToVillage() });
+    if (opts.length < 4) opts.push({ text: '*Ispeziona il terreno in cerca di tracce o erbe*', fn: () => processNarrative('*Ispeziono il terreno in cerca di tracce*') });
+    if (opts.length < 4) opts.push({ text: 'Apri Stat Window per verificare i progressi', fn: () => openModal('stat') });
+  }
+  setChoices(opts.slice(0, 4));
+}
+
+function renderLootPile() {
+  const z = document.getElementById('loot-zone');
+  if (!G.lootPile.length) { z.innerHTML = ''; return; }
+  z.innerHTML = `<div style="margin-top:10px; font-size:0.82rem; color:var(--gold); font-weight:700;">OGGETTI A TERRA (Prendi o Lascia):</div>` +
+    G.lootPile.map((it, idx) => `
+      <div class="loot-item">
+        <span><b>${it.name}</b> <small style="color:var(--muted);">[${it.cat}]</small></span>
+        <div style="display:flex; gap:4px;">
+          <button class="btn-green" style="padding:3px 8px; font-size:0.78rem;" onclick="pickLoot(${idx})">Prendi</button>
+          <button style="padding:3px 8px; font-size:0.78rem;" onclick="dropPile(${idx})">Lascia</button>
+        </div>
+      </div>
+    `).join('');
+}
+
+function pickLoot(idx) {
+  const it = G.lootPile[idx];
+  if (it.id === 'bag') {
+    G.hasBag = true;
+    notify('Inventario sbloccato!');
+    addLog('*Indossi lo Zaino da Avventuriero: ora hai spazio per trasportare armi e provviste.*', 'player');
+  } else if (it.id === 'map') {
+    G.hasMap = true;
+    notify('Mappa sbloccata!');
+    addLog('*Apri la Mappa di Oakhaven: ora conosci il sentiero per uscire dalla foresta verso il villaggio.*', 'player');
+  } else {
+    if (!G.hasBag) return alert('Devi prima prendere lo Zaino da Avventuriero per raccogliere oggetti!');
+    G.inv.push(it);
+    notify(`Raccolto: ${it.name}`);
+    addLog(`*Riponi "${it.name}" nello zaino.*`, 'player');
+  }
+  G.lootPile.splice(idx, 1);
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function dropPile(idx) {
+  const name = G.lootPile[idx].name;
+  notify(`Hai lasciato a terra: ${name}`);
+  addLog(`*Decidi di lasciare "${name}" dov'è.*`, 'player');
+  G.lootPile.splice(idx, 1);
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function takeAllKeyLoot() {
+  for (let i = G.lootPile.length - 1; i >= 0; i--) {
+    if (G.lootPile[i].id === 'bag' || G.lootPile[i].id === 'map') pickLoot(i);
+  }
+}
+
+function takeRemainingLoot() {
+  for (let i = G.lootPile.length - 1; i >= 0; i--) pickLoot(i);
+}
+
+function renderEnemyPanel() {
+  const p = document.getElementById('enemy-panel');
+  if (!G.corpse && !G.enemy) { p.style.display = 'none'; return; }
+  p.style.display = 'block';
+  if (G.enemy && G.enemy.hp > 0) {
+    document.getElementById('enemy-title').textContent = `NEMICO: ${G.enemy.name} (HP: ${G.enemy.hp}/${G.enemy.maxHp})`;
+    document.getElementById('enemy-info').textContent = `Forza: ${G.enemy.str} | Armatura: ${G.enemy.arm}`;
+    document.getElementById('btn-gluttony').style.display = 'none';
+  } else if (G.corpse) {
+    const hrs = (G.corpse.deadMinutes / 60).toFixed(1);
+    document.getElementById('enemy-title').textContent = `CADAVERE: ${G.corpse.name}`;
+    document.getElementById('enemy-info').textContent = `Deceduto da: ${hrs}h / 12.0h max — ${G.corpse.used ? 'Già assorbito' : 'Pronto per Gluttony'}`;
+    const bg = document.getElementById('btn-gluttony');
+    bg.style.display = 'block';
+    bg.disabled = G.corpse.used || G.corpse.deadMinutes > 720;
+  }
+}
+
+function useGluttony() {
+  if (!G.corpse || G.corpse.used || G.corpse.deadMinutes > 720) return notify('Nessun bersaglio valido entro le 12 ore.');
+  G.corpse.used = true;
+  for (let k in G.corpse.statsGain) G.stats[k] = (G.stats[k] || 0) + G.corpse.statsGain[k];
+  notify(`GLUTTONY ATTIVATO! Statistiche assorbite: ${JSON.stringify(G.corpse.statsGain)}`);
+
+  let gainedTxt = [];
+  if (G.corpse.skillPool && G.corpse.skillPool.length && Math.random() <= 0.60) {
+    const sk = G.corpse.skillPool[Math.floor(Math.random() * G.corpse.skillPool.length)];
+    if (!G.skills.find(s => s.name === sk.name)) {
+      G.skills.push(sk);
+      gainedTxt.push(`Skill [${sk.name}]`);
+      notify(`[60% SUCCESSO] Acquisita Skill: ${sk.name} [Rank ${sk.rank} - ${sk.rarity}]!`);
+    }
+  } else {
+    notify(`[60% FALLITO] Nessuna nuova Skill assorbita.`);
+  }
+
+  if (G.corpse.spellPool && G.corpse.spellPool.length && Math.random() <= 0.20) {
+    const sp = G.corpse.spellPool[Math.floor(Math.random() * G.corpse.spellPool.length)];
+    if (!G.spells.find(s => s.name === sp.name)) {
+      G.spells.push(sp);
+      gainedTxt.push(`Spell [${sp.name}]`);
+      notify(`[20% SUCCESSO] Acquisito Incantesimo: ${sp.name} [Rank ${sp.rank} - ${sp.rarity}]!`);
+    }
+  } else {
+    notify(`[20% FALLITO] Nessun Incantesimo assorbito.`);
+  }
+
+  addLog(`Poggi la mano sui resti di ${G.corpse.name}: un vortice oscuro assorbe la loro energia vitale dentro di te. ${gainedTxt.length ? 'Hai assimilato ' + gainedTxt.join(' e ') + '!' : 'Senti i tuoi muscoli e riflessi rafforzarsi immediatamente.'}`, 'sys');
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function travelToVillage() {
+  if (!G.hasMap) {
+    addLog('Senza una mappa rischieresti di perderti nella fitta boscaglia. Raccogli prima la mappa dall’avventuriero caduto!', 'sys');
+    return;
+  }
+  G.location = 'Villaggio di Oakhaven';
+  G.scene = 'village';
+  G.inVillage = true;
+  G.corpse = null; G.lootPile = []; G.enemy = null;
+  addLog(`Seguendo i sentieri tracciati sulla mappa, emergi dagli alberi davanti alle palizzate in legno del Villaggio di Oakhaven. Le botteghe del Fabbro e dell'Alchimista fumano poco distante, mentre l'insegna della Gilda degli Avventurieri oscilla al vento.`, 'normal');
+  notify('Arrivato al Villaggio di Oakhaven: Negozi e Gilda sbloccati!');
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function spawnEncounter() {
+  G.inVillage = false;
+  G.scene = 'wild_trail';
+  G.location = 'Sentiero Selvaggio';
+  const mobs = [
+    { name: 'Goblin Esploratore', hp: 22, maxHp: 22, str: 9, arm: 1, loot: [{ name: 'Pugnale Arrugginito', cat: 'Armi', dmg: 4, desc: 'Arma base goblin.' }], coins: 65, statsGain: { destrezza: 1, riflessi: 1 }, skillPool: [{ name: 'Backstab', rank: 'D', rarity: 'Comune', desc: 'Colpo critico alle spalle.' }], spellPool: [] },
+    { name: 'Cinghiale Corazzato', hp: 35, maxHp: 35, str: 13, arm: 3, loot: [{ name: 'Carne Cruda', cat: 'Consumabili', heal: 10, desc: 'Cibo nutriente (+10 HP).' }], coins: 120, statsGain: { forza: 2, costituzione: 2 }, skillPool: [{ name: 'Iron Charge', rank: 'C', rarity: 'Comune', desc: 'Carica travolgente.' }], spellPool: [] },
+    { name: 'Spettro del Bosco', hp: 28, maxHp: 28, str: 11, arm: 2, loot: [{ name: 'Essenza Eterea', cat: 'Varie', desc: 'Frammento magico raro.' }], coins: 180, statsGain: { magia: 3, saggezza: 2 }, skillPool: [], spellPool: [{ name: 'Shadow Bolt', rank: 'C', rarity: 'Mistico', desc: 'Dardo d’ombra ad alto impatto magico.' }] }
+  ];
+  const m = JSON.parse(JSON.stringify(mobs[Math.floor(Math.random() * mobs.length)]));
+  G.enemy = m; G.corpse = null; G.lootPile = [];
+  addLog(`Mentre avanzi lungo il Sentiero Selvaggio, un ${m.name} balza fuori dall'ombra sbarrandoti il passo con ostilità! (HP: ${m.hp})`, 'combat');
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function ensureWeaponInHand(preferDagger=false) {
+  if (G.hand) return null;
+  const idx = preferDagger
+    ? G.inv.findIndex(i => i.cat === 'Armi' && i.name.toLowerCase().includes('pugnal'))
+    : G.inv.findIndex(i => i.cat === 'Armi');
+  const fallback = idx !== -1 ? idx : G.inv.findIndex(i => i.cat === 'Armi');
+  if (fallback !== -1) {
+    G.hand = G.inv[fallback];
+    updateHUD();
+    return `[AZIONE AUTOMATICA]: Ti accorgi di avere le mani vuote, così estrai fulmineamente "${G.hand.name}" dallo zaino prima di colpire!`;
+  }
+  return null;
+}
+
+function combatTurn(mode) {
+  if (!G.enemy || G.enemy.hp <= 0) return;
+  const autoMsg = ensureWeaponInHand(mode === 'stab');
+  if (autoMsg) addLog(autoMsg, 'sys');
+
+  let dmg = Math.max(2, Math.floor(G.stats.forza / 2) + (G.hand ? G.hand.dmg : 0) - G.enemy.arm);
+  if (mode === 'stab') dmg = Math.round(dmg * 1.45);
+  G.enemy.hp = Math.max(0, G.enemy.hp - dmg);
+  addLog(`Scatti contro ${G.enemy.name} impugnando ${G.hand ? G.hand.name : 'i pugni'} e infliggi ${dmg} danni! (HP Nemico: ${G.enemy.hp}/${G.enemy.maxHp})`, 'combat');
+
+  if (G.enemy.hp === 0) {
+    addLog(`${G.enemy.name} crolla al suolo sconfitto! Il timer di 12 ore per Gluttony è attivo.`, 'sys');
+    G.copper += G.enemy.coins;
+    notify(`Sconfitto ${G.enemy.name}! Ottenute ${G.enemy.coins} monete di rame.`);
+    G.lootPile = G.enemy.loot;
+    G.corpse = { name: G.enemy.name, deadMinutes: 1, used: false, statsGain: G.enemy.statsGain, skillPool: G.enemy.skillPool, spellPool: G.enemy.spellPool };
+    G.enemy = null;
+    refreshDynamicChoices();
+    updateHUD();
+    return;
+  }
+
+  const dodgeChance = Math.min(0.65, G.stats.riflessi * 0.03 + (mode === 'dodge' ? 0.25 : 0));
+  if (Math.random() < dodgeChance) {
+    addLog(`Con uno scatto fulmineo (Riflessi: ${G.stats.riflessi}), eviti per un soffio il contrattacco di ${G.enemy.name}!`, 'combat');
+  } else {
+    const eDmg = Math.max(1, Math.floor(G.enemy.str / 2) - Math.floor(G.stats.armatura / 2));
+    G.hp = Math.max(0, G.hp - eDmg);
+    addLog(`${G.enemy.name} riesce a colpirti per ${eDmg} danni! (HP: ${G.hp}/${G.maxHp})`, 'combat');
+    if (G.hp === 0) {
+      addLog('Sei caduto in battaglia! Usa Reset Puro per tentare una nuova reincarnazione.', 'combat');
+      setChoices([{ text: 'Reset Puro', fn: () => resetGame() }]);
+      return;
+    }
+  }
+  refreshDynamicChoices();
+  updateHUD();
+}
+
+function setChoices(arr) {
+  const box = document.getElementById('choices-box');
+  box.innerHTML = '';
+  arr.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'choice-btn';
+    b.textContent = c.text;
+    b.onclick = c.fn;
+    box.appendChild(b);
+  });
+}
+
+function wrapText(ch) {
+  const inp = document.getElementById('free-input');
+  inp.value = `${ch}${inp.value}${ch}`;
+  inp.focus();
+}
+
+function quickCmd(txt) {
+  document.getElementById('free-input').value = txt;
+  sendFreeInput();
+}
+
+async function sendFreeInput() {
+  const inp = document.getElementById('free-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = '';
+
+  if (val.toLowerCase() === '/cmd') { openModal('cmd'); return; }
+  if (val.toLowerCase() === 'stat window') { openModal('stat'); return; }
+
+  addLog(val, 'player');
+  await processNarrative(val);
+}
+
+async function processNarrative(txt) {
+  const low = txt.toLowerCase();
+
+  // Azioni contestuali dirette
+  if (low.includes('pugnal') || low.includes('attacc') || low.includes('colpisc')) {
+    if (G.enemy && G.enemy.hp > 0) { combatTurn(low.includes('pugnal') ? 'stab' : 'attack'); return; }
+    const auto = ensureWeaponInHand(low.includes('pugnal'));
+    if (auto) addLog(auto, 'sys');
+    addLog(`Ti metti in guardia con ${G.hand ? G.hand.name : 'le mani pronte'}, ma al momento non ci sono nemici ostili a portata di tiro.`, 'normal');
+    refreshDynamicChoices([
+      { text: '*Cerca un bersaglio nella foresta*', fn: () => spawnEncounter() },
+      { text: '*Rinfodera l’arma e guardati attorno*', fn: () => { G.hand = null; updateHUD(); refreshDynamicChoices(); } },
+      { text: '*Dirigiti verso Oakhaven*', fn: () => travelToVillage() },
+      { text: 'Apri Inventario', fn: () => openModal('inv') }
+    ]);
+    return;
+  }
+
+  if (low.includes('gluttony') || low.includes('assorb') || low.includes('divor')) {
+    useGluttony();
+    return;
+  }
+
+  if ((low.includes('prend') || low.includes('raccogl')) && G.lootPile.length > 0) {
+    if (!G.hasBag) takeAllKeyLoot();
+    else takeRemainingLoot();
+    return;
+  }
+
+  if (low.includes('villaggio') || low.includes('oakhaven') || low.includes('mappa')) {
+    travelToVillage();
+    return;
+  }
+
+  // Se l'utente ha inserito una API Key AI esterna, genera storia + 4 nuove scelte JSON dinamiche
+  if (G.apiKey) {
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + G.apiKey },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: `Sei il Game Master di una Telltale Isekai. Giocatore: ${G.name}, Razza: ${G.race}, Luogo: ${G.location}, In mano: ${G.hand ? G.hand.name : 'Mani Nude'}, Zaino: ${G.hasBag}, Mappa: ${G.hasMap}. Rispondi in italiano con una narrazione immersiva (3-4 righe) coerente con ciò che il giocatore ha già fatto.` },
+            { role: 'user', content: txt }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (data.choices && data.choices[0]) {
+        addLog(data.choices[0].message.content, 'normal');
+        refreshDynamicChoices();
+        return;
+      }
+    } catch (e) {}
+  }
+
+  // Motore narrativo ricco offline adattato all'input e allo stato attuale
+  if (txt.includes('"')) {
+    const speech = txt.match(/"([^"]+)"/);
+    const spoken = speech ? speech[1] : txt;
+    if (G.inVillage) {
+      addLog(`Pronunci ad alta voce: "${spoken}". Un mercante vicino si volta incuriosito osservando il tuo abbigliamento da viaggiatore (Carisma: ${G.stats.carisma}) e ti indica la bacheca della Gilda poco più avanti.`, 'normal');
+      refreshDynamicChoices([
+        { text: '"Grazie, vado subito a dare un’occhiata alla Gilda."', fn: () => openModal('guild') },
+        { text: '"Che tipo di merci vendete qui al villaggio?"', fn: () => openModal('shop') },
+        { text: '*Esci dal villaggio verso il Sentiero Selvaggio*', fn: () => spawnEncounter() },
+        { text: 'Controlla /cmd (Monete)', fn: () => openModal('cmd') }
+      ]);
+    } else {
+      addLog(`La tua voce risuona tra gli alberi: "${spoken}". Nessun essere umano risponde, ma il fruscio tra i cespugli suggerisce che qualche creatura abbia percepito la tua presenza.`, 'normal');
+      refreshDynamicChoices([
+        { text: '*Avvicinati al cespuglio pronto al combattimento*', fn: () => spawnEncounter() },
+        { text: '*Resta immobile sfruttando i tuoi riflessi*', fn: () => processNarrative('*Resto immobile e ascolto i rumori*') },
+        { text: G.hasMap ? '*Segui la mappa verso Oakhaven*' : '*Controlla i resti dell’avventuriero*', fn: () => G.hasMap ? travelToVillage() : takeAllKeyLoot() },
+        { text: 'Apri Stat Window', fn: () => openModal('stat') }
+      ]);
+    }
+  } else {
+    addLog(`Esegui l'azione con precisione (Destrezza: ${G.stats.destrezza}, Saggezza: ${G.stats.saggezza}). Osservando con attenzione ciò che ti circonda a ${G.location}, noti nuovi dettagli utili per pianificare la prossima mossa.`, 'normal');
+    refreshDynamicChoices();
+  }
+}
+
+function formatCoins(totalCopper) {
+  const gold = Math.floor(totalCopper / 10000);
+  const rem = totalCopper % 10000;
+  const silver = Math.floor(rem / 100);
+  const copper = rem % 100;
+  return { gold, silver, copper };
+}
+
+function openModal(type, subTab='all') {
+  const bg = document.getElementById('modal-bg');
+  const box = document.getElementById('modal-content');
+  bg.classList.add('open');
+
+  if (type === 'cmd') {
+    const c = formatCoins(G.copper);
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--gold);">[COMANDO /CMD — VALUTA DI SISTEMA]</h3><button onclick="closeModal()">X</button></div>
+      <p style="color:var(--muted); font-size:0.85rem; margin-bottom:12px;">100 Rame = 1 Argento | 100 Argento = 1 Oro</p>
+      <div class="grid-2">
+        <div class="badge" style="padding:12px; color:#fbbf24;">Oro: ${c.gold}</div>
+        <div class="badge" style="padding:12px; color:#e2e8f0;">Argento: ${c.silver}</div>
+        <div class="badge" style="padding:12px; color:#d97706;">Rame: ${c.copper}</div>
+        <div class="badge" style="padding:12px;">Totale in Rame: ${G.copper}</div>
+      </div>`;
+  }
+
+  if (type === 'stat') {
+    const s = G.stats;
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--cyan);">[STAT WINDOW — ${G.name}]</h3><button onclick="closeModal()">X</button></div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">Razza: <b>${G.race}</b> | Età: ${G.age} | Altezza: ${G.height}cm | Peso: ${G.weight}kg | Corporatura: ${G.build}</p>
+      <div class="grid-2" style="font-size:0.88rem;">
+        <div class="badge">Salute: ${G.hp}/${G.maxHp}</div>
+        <div class="badge">Armatura: ${s.armatura}</div>
+        <div class="badge">Forza: ${s.forza}</div>
+        <div class="badge">Destrezza: ${s.destrezza}</div>
+        <div class="badge">Costituzione: ${s.costituzione}</div>
+        <div class="badge">Intelligenza: ${s.intelligenza}</div>
+        <div class="badge">Saggezza: ${s.saggezza}</div>
+        <div class="badge">Carisma: ${s.carisma}</div>
+        <div class="badge">Velocità: ${s.velocita}</div>
+        <div class="badge">Velocità di Riflesso: ${s.riflessi}</div>
+        <div class="badge" style="grid-column:span 2; color:var(--purple);">Potere Magico: ${s.magia}</div>
+      </div>
+      <p style="margin-top:10px; font-size:0.86rem;"><b>In Mano:</b> ${G.hand ? G.hand.name : 'Nessuna arma'} | <b>Equipaggiamento:</b> Abiti da popolano</p>
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button class="btn-cyan" style="flex:1;" onclick="openModal('skills')">Skills (${G.skills.length})</button>
+        <button class="btn-gold" style="flex:1;" onclick="openModal('spells')">Spells / Magie (${G.spells.length})</button>
+      </div>`;
+  }
+
+  if (type === 'skills' || type === 'spells') {
+    const list = type === 'skills' ? G.skills : G.spells;
+    const title = type === 'skills' ? 'SKILLS ACQUISITE (Rank E → S)' : 'SPELLS CONOSCIUTI (Rank E → S)';
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--cyan);">${title}</h3><button onclick="openModal('stat')">← Indietro</button></div>
+      ${list.length ? list.map(x => `
+        <div class="item-row">
+          <div><span class="rank">[Rank ${x.rank}]</span><b>${x.name}</b> <span class="tag tag-${x.rarity.toLowerCase()}">${x.rarity}</span><br><small style="color:var(--muted);">${x.desc}</small></div>
+        </div>`).join('') : '<p style="color:var(--muted);">Nessuna voce registrata al momento.</p>'}`;
+  }
+
+  if (type === 'inv') {
+    const cats = ['all', 'Armi', 'Consumabili', 'Chiave', 'Varie'];
+    const filtered = subTab === 'all' ? G.inv : G.inv.filter(i => i.cat === subTab);
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--cyan);">[INVENTARIO — ZAINO]</h3><button onclick="closeModal()">X</button></div>
+      <div class="tabs">${cats.map(c => `<button class="tab ${subTab===c?'active':''}" onclick="openModal('inv','${c}')">${c}</button>`).join('')}</div>
+      ${filtered.length ? filtered.map(it => {
+        const realIdx = G.inv.indexOf(it);
+        const isHand = G.hand === it;
+        return `<div class="item-row">
+          <div><b>${it.name}</b> <small style="color:var(--cyan);">[${it.cat}]</small> ${isHand?'<span class="tag tag-mistico">IN MANO</span>':''}<br><small style="color:var(--muted);">${it.desc}</small></div>
+          <div style="display:flex; gap:4px;">
+            ${it.cat==='Armi' ? `<button class="btn-cyan" onclick="equipHand(${realIdx})">${isHand?'Riponi':'Impugna'}</button>` : ''}
+            ${it.cat==='Consumabili' ? `<button class="btn-green" onclick="useItem(${realIdx})">Usa</button>` : ''}
+            <button class="btn-red" onclick="dropInvItem(${realIdx})">Lascia</button>
+          </div>
+        </div>`;
+      }).join('') : '<p style="color:var(--muted);">Nessun oggetto in questa categoria.</p>'}`;
+  }
+
+  if (type === 'map') {
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--green);">[MAPPA DELLA REGIONE]</h3><button onclick="closeModal()">X</button></div>
+      <div class="item-row"><div><b>Foresta Sconosciuta</b><br><small>Zona iniziale ricca di mostri di grado E-D.</small></div><button onclick="closeModal(); spawnEncounter();">Esplora</button></div>
+      <div class="item-row"><div><b>Villaggio di Oakhaven</b><br><small>Sede della Gilda Avventurieri, Fabbro e Alchimista.</small></div><button class="btn-cyan" onclick="closeModal(); travelToVillage();">Viaggia Qui</button></div>`;
+  }
+
+  if (type === 'shop') {
+    const sec = subTab === 'all' ? 'Fabbro' : subTab;
+    const catalog = {
+      Fabbro: [
+        { name: 'Spada Corta in Ferro', cat: 'Armi', dmg: 8, price: 200, desc: 'Arma affidabile da avventuriero.' },
+        { name: 'Pugnale d’Assassino', cat: 'Armi', dmg: 9, price: 350, desc: 'Lama bilanciata per attacchi furtivi.' }
+      ],
+      Alchimia: [
+        { name: 'Pozione Cura Media', cat: 'Consumabili', heal: 30, price: 120, desc: 'Ripristina 30 HP.' },
+        { name: 'Elisir di Vigore', cat: 'Consumabili', heal: 50, price: 250, desc: 'Ripristina 50 HP.' }
+      ],
+      Emporio: [
+        { name: 'Razione Speziata', cat: 'Consumabili', heal: 12, price: 40, desc: 'Cibo da viaggio (+12 HP).' }
+      ]
+    };
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--gold);">[NEGOZI DI OAKHAVEN]</h3><button onclick="closeModal()">X</button></div>
+      <div class="tabs">${['Fabbro','Alchimia','Emporio'].map(s => `<button class="tab ${sec===s?'active':''}" onclick="openModal('shop','${s}')">${s}</button>`).join('')}</div>
+      ${catalog[sec].map((it, idx) => `
+        <div class="item-row">
+          <div><b>${it.name}</b> — <span style="color:var(--gold);">${it.price} Rame</span><br><small style="color:var(--muted);">${it.desc}</small></div>
+          <button class="btn-green" onclick="buyShopItem('${sec}', ${idx})">Compra</button>
+        </div>`).join('')}`;
+  }
+
+  if (type === 'guild') {
+    const ranks = ['E', 'D', 'C', 'B', 'A', 'S'];
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--cyan);">[GILDA DEGLI AVVENTURIERI]</h3><button onclick="closeModal()">X</button></div>
+      <p style="margin-bottom:10px;">Stato attuale: <b>${G.guildRank}</b></p>
+      ${!G.isGuildMember
+        ? `<button class="btn-cyan" style="width:100%;" onclick="registerGuild()">Iscriviti come Avventuriero (Grado E)</button>`
+        : ranks.map(r => `
+          <div class="item-row">
+            <div><span class="rank">[Missione Grado ${r}]</span><b>Caccia ai Mostri (${r})</b><br><small style="color:var(--muted);">Ricompensa: ${r==='E'?100:r==='D'?300:r==='C'?800:2000} monete di rame</small></div>
+            <button class="btn-green" onclick="acceptQuest('${r}')">Accetta</button>
+          </div>`).join('')}`;
+  }
+
+  if (type === 'ai') {
+    box.innerHTML = `
+      <div class="modal-hdr"><h3 style="color:var(--purple);">[AI GAME MASTER OPZIONALE]</h3><button onclick="closeModal()">X</button></div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">Inserisci una OpenAI API Key opzionale per delegare la narrazione libera all'AI, oppure lascia vuoto per usare il motore dinamico integrato.</p>
+      <input id="api-in" type="password" placeholder="sk-..." value="${G.apiKey}">
+      <button class="btn-cyan" style="margin-top:10px; width:100%;" onclick="G.apiKey=document.getElementById('api-in').value.trim(); closeModal(); notify('Impostazioni AI salvate.');">Salva</button>`;
+  }
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+function equipHand(idx) {
+  G.hand = (G.hand === G.inv[idx]) ? null : G.inv[idx];
+  refreshDynamicChoices();
+  updateHUD(); openModal('inv', 'Armi');
+}
+
+function useItem(idx) {
+  const it = G.inv[idx];
+  if (it.heal) {
+    G.hp = Math.min(G.maxHp, G.hp + it.heal);
+    notify(`Usato ${it.name}: recuperati ${it.heal} HP!`);
+  }
+  G.inv.splice(idx, 1);
+  updateHUD(); openModal('inv', 'Consumabili');
+}
+
+function dropInvItem(idx) {
+  const it = G.inv[idx];
+  if (G.hand === it) G.hand = null;
+  G.inv.splice(idx, 1);
+  notify(`Hai lasciato: ${it.name}`);
+  refreshDynamicChoices();
+  updateHUD(); openModal('inv');
+}
+
+function buyShopItem(sec, idx) {
+  const catalog = {
+    Fabbro: [{ name: 'Spada Corta in Ferro', cat: 'Armi', dmg: 8, price: 200, desc: 'Arma affidabile da avventuriero.' }, { name: 'Pugnale d’Assassino', cat: 'Armi', dmg: 9, price: 350, desc: 'Lama bilanciata per attacchi furtivi.' }],
+    Alchimia: [{ name: 'Pozione Cura Media', cat: 'Consumabili', heal: 30, price: 120, desc: 'Ripristina 30 HP.' }, { name: 'Elisir di Vigore', cat: 'Consumabili', heal: 50, price: 250, desc: 'Ripristina 50 HP.' }],
+    Emporio: [{ name: 'Razione Speziata', cat: 'Consumabili', heal: 12, price: 40, desc: 'Cibo da viaggio (+12 HP).' }]
+  };
+  const it = catalog[sec][idx];
+  if (G.copper < it.price) return alert('Monete insufficienti! Controlla con /cmd.');
+  if (!G.hasBag) return alert('Ti serve uno Zaino!');
+  G.copper -= it.price;
+  G.inv.push({ name: it.name, cat: it.cat, dmg: it.dmg, heal: it.heal, desc: it.desc });
+  notify(`Acquistato: ${it.name} (-${it.price} rame)`);
+  updateHUD();
+}
+
+function registerGuild() {
+  G.isGuildMember = true; G.guildRank = 'Grado E';
+  notify('Iscrizione completata! Sei ora un Avventuriero di Grado E.');
+  refreshDynamicChoices();
+  updateHUD(); openModal('guild');
+}
+
+function acceptQuest(rank) {
+  closeModal();
+  addLog(`[GILDA - MISSIONE GRADO ${rank}]: Hai accettato un incarico di caccia. Parti subito verso il Sentiero Selvaggio!`, 'sys');
+  spawnEncounter();
+}
+</script>
+</body>
+</html>
